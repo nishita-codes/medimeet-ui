@@ -62,6 +62,13 @@ export const api = {
       if (!response.ok) throw new Error("Failed to fetch doctors");
       return response.json();
     },
+    getById: async (id: number, token: string) => {
+      const response = await fetch(`${API_BASE_URL}/api/doctors/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error("Failed to fetch doctor");
+      return response.json();
+    },
     getBySpecialization: async (specialization: string, token: string) => {
       const response = await fetch(
         `${API_BASE_URL}/api/doctors/specialization/${specialization}`,
@@ -106,6 +113,23 @@ export const api = {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
+      if (!response.ok) throw new Error("Failed to fetch appointments");
+      return response.json();
+    },
+    getByDoctor: async (doctorId: number, token: string) => {
+      const response = await fetch(
+        `${API_BASE_URL}/api/appointments/doctor/${doctorId}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      if (!response.ok) throw new Error("Failed to fetch appointments");
+      return response.json();
+    },
+    getAll: async (token: string) => {
+      const response = await fetch(`${API_BASE_URL}/api/appointments`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (!response.ok) throw new Error("Failed to fetch appointments");
       return response.json();
     },
