@@ -1,0 +1,101 @@
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { api } from "@/lib/api";
+
+interface AuthContextType {
+  token: string | null;
+  userRole: string | null;
+  userId: number | null;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+  isAuthenticated: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [token, setToken] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [userId, setUserId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const savedToken = localStorage.getItem("token");
+    const savedRole = localStorage.getItem("userRole");
+    const savedUserId = localStorage.getItem("userId");
+    if (savedToken && savedRole && savedUserId) {
+      setToken(savedToken);
+      setUserRole(savedRole);
+      setUserId(Number(savedUserId));
+    }
+  }, []);
+
+  const login = async (email: string, password: string) => {
+    try {
+      const data = await api.auth.login(email, password);
+      const role = data.roles[0].replace("ROLE_", "");
+      
+      setToken(data.token);
+      setUserRole(role);
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("userRole", role);
+      localStorage.setItem("email", data.email);
+
+      // Fetch user ID based on role
+      let id: number | null = null;
+      if (role === "PATIENT") {
+        const patients = await api.patients.getAll(data.token);
+        const patient = patients.find((p: any) => p.email === data.email);
+        if (patient) id = patient.id;
+      } else if (role === "DOCTOR") {
+        const doctors = await api.doctors.getAll(data.token);
+        const doctor = doctors.find((d: any) => d.email === data.email);
+        if (doctor) id = doctor.id;
+      } else if (role === "ADMIN") {
+        const admins = await api.admins.getAll(data.token);
+        const admin = admins.find((a: any) => a.email === data.email);
+        if (admin) id = admin.id;
+      }
+      
+      if (id) {
+        setUserId(id);
+        localStorage.setItem("userId", id.toString());
+      }
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const logout = () => {
+    setToken(null);
+    setUserRole(null);
+    setUserId(null);
+    localStorage.removeItem("token");
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("userId");
+    localStorage.removeItem("email");
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        token,
+        userRole,
+        userId,
+        login,
+        logout,
+        isAuthenticated: !!token,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+};
