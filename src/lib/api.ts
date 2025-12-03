@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8080";
+const API_BASE_URL = "https://medimeet-backend-u3c0.onrender.com";
 
 export const api = {
   auth: {
